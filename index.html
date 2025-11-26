@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Build Console</title>
+    <style>
+        body {
+            background: #1a1a1a;
+            color: #e5e5e5;
+            font-family: Consolas, Menlo, monospace;
+        }
+
+        #console {
+            white-space: pre-wrap;
+            background: #111;
+            border: 1px solid #333;
+            padding: 12px;
+            height: 450px;
+            overflow-y: auto;
+            font-size: 13px;
+        }
+
+        button {
+            padding: 6px 12px;
+            background: #007bff;
+            color: white;
+            border: none;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #444;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Build Console</h2>
+
+    <button id="startBtn" onclick="startBuild()">Start Build</button>
+
+    <div id="console"></div>
+
+    <script>
+        // 连接 SSE 日志流
+        let consoleEl = document.getElementById("console");
+        let evtSource = new EventSource("http://localhost:3000/logs");
+
+        // 监听输出日志
+        evtSource.onmessage = (event) => {
+            consoleEl.innerText += event.data + "\n";
+            consoleEl.scrollTop = consoleEl.scrollHeight; // 保持滚动到底部
+        };
+
+        // 监听错误
+        evtSource.onerror = () => {
+            consoleEl.innerText += "\n[Error] Connection lost...\n";
+        };
+
+        // 手动触发构建
+        function startBuild() {
+            document.getElementById("startBtn").disabled = true;
+
+            fetch("http://localhost:3000/build", { method: "POST" })
+                .then(() => consoleEl.innerText += "\n[Info] Build Triggered...\n\n")
+                .finally(() => {
+                    // 让按钮重新可用（可根据需求改成在构建完成后再启用）
+                    setTimeout(() => document.getElementById("startBtn").disabled = false, 2000);
+                });
+        }
+    </script>
+
+</body>
+
+</html>
